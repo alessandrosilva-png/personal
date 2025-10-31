@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Personal Trainer David</title>
+<style>
+:root{ --bg:#000; --fg:#fff; --muted:#bfbfbf; --panel:#111; --accent:#fff; }
+html,body{height:100%;margin:0;font-family:system-ui, Segoe UI, Roboto, Arial;background:var(--bg);color:var(--fg);}
+.container{max-width:1000px;margin:20px auto;padding:18px;background:transparent;}
+h1,h2,h3{margin:6px 0;color:var(--fg);}
+label{display:block;margin-top:10px;color:var(--muted);}
+input[type="text"],input[type="password"],input[type="email"],input[type="number"],select,textarea{
+  width:100%;padding:8px;margin-top:6px;background:transparent;color:var(--fg);border:1px solid var(--muted);border-radius:6px;box-sizing:border-box;
+}
+button{background:var(--accent);color:var(--bg);border:none;padding:8px 10px;margin:6px 4px;border-radius:6px;cursor:pointer;}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--muted);}
+button.danger{background:transparent;border:1px solid #ff6666;color:#ff6666;}
+.hidden{display:none;}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.tabs{margin-top:12px;}
+.tab-content{margin-top:12px;padding:12px;background:var(--panel);border-radius:8px;min-height:200px;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{border:1px solid var(--muted);padding:8px;text-align:center;}
+th{background:#111;}
+table tr:nth-child(even){ background: #1a1a1a; }
+table tr:nth-child(odd){ background: #111; }
+.day-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.media-thumb{max-width:160px;max-height:120px;display:inline-block;margin:6px;border:1px solid var(--muted);border-radius:6px;overflow:hidden;cursor:pointer;}
+video{max-width:320px;display:block;cursor:pointer;}
+.small{padding:6px 8px;font-size:0.9rem;}
+.row{display:flex;gap:10px;align-items:center;}
+.right{margin-left:auto;}
+.muted{color:var(--muted);}
+.center{display:flex;flex-direction:column;gap:10px;max-width:460px;margin:0 auto;}
+
+/* Tiles (quadrados clicáveis) */
+.tile-grid{display:grid;grid-template-columns:repeat(auto-fit, minmax(200px,1fr));gap:12px;margin-top:12px;}
+.tile{background:#e6e6e6;color:#000;border:1px solid var(--muted);border-radius:10px;padding:14px;cursor:pointer;min-height:100px;display:flex;flex-direction:column;gap:6px;transition:.15s;}
+.tile:hover{transform:translateY(-2px)}
+.tile .title{font-weight:700}
+.tile .desc{font-size:.9rem;opacity:.9}
+.tile .count{margin-top:auto;font-size:.85rem;opacity:.8}
+.tile.teal{ background:#aefcf2; }
+.tile.blue{ background:#bfe4ff; }
+.tile.green{ background:#c9ffd6; }
+.tile.red{ background:#ffc9c9; }
+.tile.purple{ background:#e3d3ff; }
+
+.section{border:1px solid var(--muted);border-radius:8px;padding:10px;margin-top:10px;}
+.section h4{margin:0 0 6px 0}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.inline{display:flex;gap:8px;align-items:center}
+.badge{display:inline-block;padding:2px 6px;border:1px solid var(--muted);border-radius:999px;font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <h1>Personal Trainer — David</h1>
+  <label>Usuário</label><input id="username" type="text" />
+  <label>Senha</label><input id="password" type="password" />
+  <div class="row">
+    <button onclick="login()">Entrar</button>
+  </div>
+</div>
+
+<!-- FORCE PASSWORD CHANGE (Aluno) -->
+<div id="forcePwdScreen" class="hidden">
+  <h1>Definir nova senha</h1>
+  <p class="muted">Por segurança, defina uma nova senha para continuar.</p>
+  <div class="center">
+    <label>Nova senha</label><input id="newPwd1" type="password" />
+    <label>Confirmar nova senha</label><input id="newPwd2" type="password" />
+    <div class="row">
+      <button onclick="submitFirstPasswordChange()">Salvar nova senha</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel" class="hidden">
+  <div class="row">
+    <h1>Painel do Administrador</h1>
+    <button class="right" onclick="logout()">Sair</button>
+  </div>
+
+  <label>Selecionar aluno</label>
+  <div class="row">
+    <select id="studentSelect" onchange="onAdminSelectStudent()"></select>
+    <button onclick="addStudent()">Adicionar Aluno</button>
+    <button class="danger" onclick="deleteStudent()">Excluir Aluno</button>
+  </div>
+
+  <div class="tabs">
+    <button onclick="navigateTo('admin',{tab:'treino'})">Treino</button>
+    <button onclick="navigateTo('admin',{tab:'dados'})">Dados</button>
+    <button onclick="navigateTo('admin',{tab:'videos'})">Vídeos</button>
+    <button onclick="navigateTo('admin',{tab:'fotos'})">Fotos</button>
+  </div>
+
+  <div id="adminTabContent" class="tab-content">
+    <p class="muted">Selecione um aluno para começar.</p>
+  </div>
+</div>
+
+<!-- STUDENT PANEL -->
+<div id="studentPanel" class="hidden">
+  <div class="row">
+    <h1>Painel do Aluno</h1>
+    <button class="right" onclick="logout()">Sair</button>
+  </div>
+
+  <div class="tabs">
+    <button onclick="navigateTo('student',{tab:'treino'})">Treino</button>
+    <button onclick="navigateTo('student',{tab:'dados'})">Dados</button>
+    <button onclick="navigateTo('student',{tab:'videos'})">Vídeos</button>
+    <button onclick="navigateTo('student',{tab:'fotos'})">Fotos</button>
+  </div>
+
+  <div id="studentTabContent" class="tab-content">
+    <p class="muted">Selecione uma aba.</p>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="mediaModal"><div id="mediaModalContent"></div></div>
+
+</div>
+
+<script>
+/* ====================== STORAGE ====================== */
+const STORAGE_KEY = "ptd_students_final";
+let students = {};
+if(localStorage.getItem(STORAGE_KEY)){
+  try{ students = JSON.parse(localStorage.getItem(STORAGE_KEY)); }catch(e){ students = {}; }
+}
+if(Object.keys(students).length === 0){
+  students = {
+    joao:{senha:"1234", mustChangePassword:true, treino:{Segunda:[],Terca:[],Quarta:[],Quinta:[],Sexta:[],Sabado:[],Domingo:[]}, dados:{}, dadosCategorias:{}, videos:{Segunda:[],Terca:[],Quarta:[],Quinta:[],Sexta:[],Sabado:[],Domingo:[]}, fotos:{Segunda:[],Terca:[],Quarta:[],Quinta:[],Sexta:[],Sabado:[],Domingo:[]}},
+    fe:{senha:"1243", mustChangePassword:true, treino:{Segunda:[],Terca:[],Quarta:[],Quinta:[],Sexta:[],Sabado:[],Domingo:[]}, dados:{}, dadosCategorias:{}, videos:{Segunda:[],Terca:[],Quarta:[],Quinta:[],Sexta:[],Sabado:[],Domingo:[]}, fotos:{Segunda:[],Terca:[],Quarta:[],Quinta:[],Sexta:[],Sabado:[],Domingo:[]}}
+  };
+  saveStudents();
+}
+function saveStudents(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(students)); }
+
+/* ====================== STATE/ROUTER ====================== */
+let currentUser="";
+let currentStudent="";
+let activeStudentDay=null;
+let forcePwdUser="";
+
+function routeToQuery(state){
+  const p = new URLSearchParams();
+  if(state.view) p.set('view', state.view);
+  if(state.tab) p.set('tab', state.tab);
+  if(state.cat) p.set('cat', state.cat);
+  if(state.student) p.set('student', state.student);
+  return '?' + p.toString();
+}
+function readRoute(){
+  const p = new URLSearchParams(location.search);
+  return {
+    view: p.get('view') || 'login',
+    tab: p.get('tab') || null,
+    cat: p.get('cat') || null,
+    student: p.get('student') || null
+  };
+}
+function pushRoute(state){ history.pushState(state, '', routeToQuery(state)); renderRoute(state); }
+function replaceRoute(state){ history.replaceState(state, '', routeToQuery(state)); renderRoute(state); }
+
+function navigateTo(view, opts={}){
+  const state = Object.assign({view, tab:null, cat:null, student: currentStudent||null}, opts);
+  pushRoute(state);
+}
+
+window.addEventListener('popstate', (e)=>{
+  const state = e.state || readRoute();
+  renderRoute(state);
+});
+
+/* ====================== HELPERS UI ====================== */
+const el=id=>document.getElementById(id);
+const show=e=>e.classList.remove('hidden');
+const hide=e=>e.classList.add('hidden');
+function escapeHtml(s){
+  if(s===undefined||s===null) return "";
+  const map = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+  return String(s).replace(/[&<>\"']/g, c => map[c]);
+}
+function labelize(s){ return String(s||'').replace(/_/g,' '); }
+
+/* ====================== LOGIN / LOGOUT ====================== */
+function login(){
+  const user = el('username').value.trim();
+  const pass = el('password').value;
+  if(user === "ale" && pass === "1234"){
+    currentUser="admin"; hide(el('loginScreen')); show(el('adminPanel')); initAdminStudents();
+    replaceRoute({view:'admin', tab:null, cat:null, student:null});
+    return;
+  }
+  const u = students[user];
+  if(u && u.senha === pass){
+    if(typeof u.mustChangePassword === 'undefined') u.mustChangePassword = false;
+    saveStudents();
+    if(u.mustChangePassword){
+      currentUser = user;
+      forcePwdUser = user;
+      hide(el('loginScreen')); hide(el('studentPanel')); hide(el('adminPanel'));
+      show(el('forcePwdScreen'));
+      replaceRoute({view:'forcepw'});
+      return;
+    } else {
+      currentUser=user; hide(el('loginScreen')); show(el('studentPanel')); activeStudentDay=null;
+      replaceRoute({view:'student', tab:null, cat:null, student:null});
+      return;
+    }
+  }
+  alert('Usuário ou senha inválidos');
+}
+function submitFirstPasswordChange(){
+  const p1 = el('newPwd1').value;
+  const p2 = el('newPwd2').value;
+  if(!p1 || !p2) return alert('Preencha a nova senha e a confirmação.');
+  if(p1.length < 4) return alert('A nova senha deve ter pelo menos 4 caracteres.');
+  if(p1 !== p2) return alert('As senhas não coincidem.');
+  const u = students[forcePwdUser];
+  if(!u) return alert('Usuário não encontrado.');
+  if(p1 === u.senha) return alert('Use uma senha diferente da atual.');
+  u.senha = p1;
+  u.mustChangePassword = false;
+  saveStudents();
+  hide(el('forcePwdScreen')); show(el('studentPanel'));
+  replaceRoute({view:'student', tab:null, cat:null, student:null});
+}
+function logout(){ 
+  currentUser=""; currentStudent=""; activeStudentDay=null; forcePwdUser="";
+  el('username').value=""; el('password').value=""; 
+  show(el('loginScreen')); hide(el('adminPanel')); hide(el('studentPanel')); hide(el('forcePwdScreen'));
+  replaceRoute({view:'login'});
+}
+
+/* ====================== ADMIN: estudantes ====================== */
+function initAdminStudents(){
+  const sel = el('studentSelect'); sel.innerHTML='<option value="">-- Selecionar --</option>';
+  for(const k in students) sel.innerHTML+=`<option value="${k}">${k}</option>`;
+  if(currentStudent){ sel.value=currentStudent; }
+}
+function onAdminSelectStudent(){
+  currentStudent = el('studentSelect').value;
+  const state = readRoute();
+  if(state.view==='admin'){
+    replaceRoute({view:'admin', tab:state.tab, cat:null, student:currentStudent||null});
+  }
+}
+function addStudent(){
+  const nome=prompt("Nome (rótulo):"); if(!nome)return;
+  let username=prompt("Nome de usuário:"); if(!username) return alert("Inválido."); username=username.trim();
+  if(students[username]) return alert("Usuário já existe.");
+  const senha=prompt("Senha inicial:"); if(!senha) return alert("Inválido.");
+  students[username]={nome,senha,mustChangePassword:true,treino:{Segunda:[],Terca:[],Quarta:[],Quinta:[],Sexta:[],Sabado:[],Domingo:[]},dados:{},dadosCategorias:{},videos:{Segunda:[],Terca:[],Quarta:[],Quinta:[],Sexta:[],Sabado:[],Domingo:[]},fotos:{Segunda:[],Terca:[],Quarta:[],Quinta:[],Sexta:[],Sabado:[],Domingo:[]}};
+  saveStudents(); initAdminStudents(); alert("Aluno criado: "+username+" (precisará trocar a senha no 1º login).");
+}
+function deleteStudent(){ 
+  if(!el('studentSelect').value) return alert("Selecione um aluno."); 
+  currentStudent=el('studentSelect').value; 
+  if(!confirm(`Excluir o aluno ${currentStudent}?`)) return; 
+  delete students[currentStudent]; saveStudents(); currentStudent=""; 
+  initAdminStudents(); el('adminTabContent').innerHTML='<p class="muted">Selecione um aluno para começar.</p>'; 
+  alert("Aluno excluído."); 
+  replaceRoute({view:'admin', tab:null, cat:null, student:null});
+}
+function loadStudentData(){ currentStudent=el('studentSelect').value; } // compat
+
+/* ====================== TABS DISPATCH ====================== */
+function renderRoute(state){
+  hide(el('loginScreen')); hide(el('adminPanel')); hide(el('studentPanel')); hide(el('forcePwdScreen'));
+  if(state.view==='admin'){
+    show(el('adminPanel')); initAdminStudents();
+    if(state.student){ currentStudent = state.student; el('studentSelect').value = currentStudent; }
+    switch(state.tab){
+      case 'treino': renderAdminTreino(); break;
+      case 'dados':  renderAdminDados(state); if(state.cat) openAdminCategory(state.cat, true); break;
+      case 'videos': renderAdminMedia('videos'); break;
+      case 'fotos':  renderAdminMedia('fotos'); break;
+      default: el('adminTabContent').innerHTML='<p class="muted">Selecione um aluno para começar.</p>';
+    }
+  }else if(state.view==='student'){
+    show(el('studentPanel'));
+    switch(state.tab){
+      case 'treino': renderStudentTreino(); break;
+      case 'dados':  renderStudentDados(state); if(state.cat) openStudentCategory(state.cat, true); break;
+      case 'videos': renderStudentMedia('videos'); break;
+      case 'fotos':  renderStudentMedia('fotos'); break;
+      default: el('studentTabContent').innerHTML='<p class="muted">Selecione uma aba.</p>';
+    }
+  }else if(state.view==='forcepw'){
+    show(el('forcePwdScreen'));
+  }else{
+    show(el('loginScreen'));
+  }
+}
+
+/* ====================== TREINO (Admin) ====================== */
+function renderAdminTreino(){
+  if(!currentStudent){ el('adminTabContent').innerHTML='<p class="muted">Selecione um aluno.</p>'; return; }
+  const days=Object.keys(students[currentStudent].treino);
+  let html='<div class="day-buttons">';
+  for(const d of days){ 
+    html+=`<button onclick="editDay('${d}')">${d}</button>`;
+    html+=`<button class="danger small" onclick="deleteDay('${d}')">X</button>`;
+  }
+  html+='</div><div id="dayContainer"></div>';
+  el('adminTabContent').innerHTML=html;
+  editDay(days[0]);
+}
+function editDay(day){
+  activeStudentDay=day;
+  const t=students[currentStudent].treino[day];
+  let html='<h3>'+day+'</h3><button onclick="addExercise()">Adicionar Exercício</button><table><tr><th>Exercício</th><th>Séries</th><th>Repetições</th><th>Peso</th></tr>';
+  for(const ex of t) html+=`<tr><td>${escapeHtml(ex.nome)}</td><td>${ex.series}</td><td>${ex.reps}</td><td>${ex.peso}</td></tr>`;
+  html+='</table>';
+  el('dayContainer').innerHTML=html;
+}
+function addExercise(){
+  const nome=prompt("Nome do exercício:"); if(!nome) return;
+  const series=prompt("Séries:"); if(!series) return;
+  const reps=prompt("Repetições:"); if(!reps) return;
+  const peso=prompt("Peso:"); if(!peso) return;
+  students[currentStudent].treino[activeStudentDay].push({nome,series,reps,peso});
+  saveStudents(); editDay(activeStudentDay);
+}
+function deleteDay(day){
+  if(!confirm(`Apagar todos os dados do dia ${day}?`)) return;
+  students[currentStudent].treino[day]=[]; saveStudents(); renderAdminTreino();
+}
+
+/* ====================== VÍDEOS/FOTOS (Admin/Aluno) ====================== */
+function renderAdminMedia(type){
+  if(!currentStudent){ el('adminTabContent').innerHTML='<p class="muted">Selecione um aluno.</p>'; return; }
+  const days=Object.keys(students[currentStudent][type]);
+  let html='<div class="day-buttons">';
+  for(const d of days){ html+=`<button onclick="editMedia('${type}','${d}')">${d}</button>`; }
+  html+='</div><div id="mediaContainer"></div>'; el('adminTabContent').innerHTML=html;
+  editMedia(type,days[0]);
+}
+function editMedia(type,day){
+  activeStudentDay=day;
+  let html='<h3>'+day+'</h3><button onclick="addMedia(\''+type+'\',\''+day+'\')">Adicionar '+type.slice(0,-1)+'</button><div>';
+  for(const m of students[currentStudent][type][day]){
+    if(type==='fotos') html+=`<img src="${m}" class="media-thumb" ondblclick="deleteMedia('${type}','${day}','${m}')"/>`;
+    else html+=`<video controls src="${m}" ondblclick="deleteMedia('${type}','${day}','${m}')"></video>`;
+  }
+  html+='</div>'; el('mediaContainer').innerHTML=html;
+}
+function addMedia(type,day){
+  const file=document.createElement('input'); file.type='file';
+  file.accept= type==='fotos'?'image/*':'video/*';
+  file.onchange=e=>{
+    const f=e.target.files[0]; if(!f)return;
+    const r=new FileReader(); r.onload=x=>{
+      students[currentStudent][type][day].push(x.target.result);
+      saveStudents(); editMedia(type,day);
+    }; r.readAsDataURL(f);
+  }; file.click();
+}
+function deleteMedia(type,day,url){
+  if(!confirm("Excluir este arquivo?"))return;
+  students[currentStudent][type][day]=students[currentStudent][type][day].filter(x=>x!==url);
+  saveStudents(); editMedia(type,day);
+}
+
+/* Student media */
+function renderStudentMedia(type){
+  const s=students[currentUser];
+  const days=Object.keys(s[type]);
+  let html='<div class="day-buttons">';
+  for(const d of days){ html+=`<button onclick="showStudentMedia('${type}','${d}')">${d}</button>`; }
+  html+='</div><div id="studentMediaContainer"></div>'; el('studentTabContent').innerHTML=html;
+}
+function showStudentMedia(type,day){
+  const list=students[currentUser][type][day];
+  let html='<h3>'+day+'</h3><div>';
+  for(const m of list){
+    if(type==='fotos') html+=`<img src="${m}" class="media-thumb" onclick="openMedia('${m}')"/>`;
+    else html+=`<video controls src="${m}" onclick="openMedia('${m}')"></video>`;
+  }
+  html+='</div>'; el('studentMediaContainer').innerHTML=html;
+}
+function openMedia(url){
+  const modal=el('mediaModal'); el('mediaModalContent').innerHTML='<img src="'+url+'" style="max-width:90vw;max-height:90vh;">'; modal.style.display='flex';
+  modal.onclick=()=>{modal.style.display='none';};
+}
+
+/* ====================== TREINO (Aluno) ====================== */
+function renderStudentTreino(){
+  const s=students[currentUser].treino;
+  const days=Object.keys(s);
+  let html='<div class="day-buttons">';
+  for(const d of days){ html+=`<button onclick="showStudentDay('${d}')">${d}</button>`; }
+  html+='</div><div id="studentDayTable"></div>'; el('studentTabContent').innerHTML=html;
+}
+function showStudentDay(day){
+  const t=students[currentUser].treino[day];
+  let html='<h3>'+day+'</h3><table><tr><th>Exercício</th><th>Séries</th><th>Repetições</th><th>Peso</th></tr>';
+  for(const ex of t) html+=`<tr><td>${escapeHtml(ex.nome)}</td><td>${ex.series}</td><td>${ex.reps}</td><td>${ex.peso}</td></tr>`;
+  html+='</table>';
+  el('studentDayTable').innerHTML=html;
+}
+
+/* ====================== DADOS: CATS/SCHEMAS ====================== */
+const CATS = [
+  { id:'anamnese',      title:'Anamnese',                        color:'teal' },
+  { id:'composicao',    title:'Composição corporal e perimetria',color:'blue' },
+  { id:'forca',         title:'Força e resistência muscular',    color:'green' },
+  { id:'flexibilidade', title:'Flexibilidade',                   color:'red' },
+  { id:'relatorios',    title:'Relatórios e Avaliações',         color:'purple' },
+];
+
+function migratePerimetrosKeys(perimetros){
+  const mapOldToNew = {
+    'Coxa Prox. Direita':'Coxa Alta Direita',
+    'Coxa Prox. Esquerda':'Coxa Alta Esquerda',
+    'Coxa Media Direita':'Coxa Média Direita',
+    'Coxa Media Esquerda':'Coxa Média Esquerda',
+    'Coxa Distal Direita':'Coxa Baixa Direita',
+    'Coxa Distal Esquerda':'Coxa Baixa Esquerda'
+  };
+  for(const oldKey in mapOldToNew){
+    if(perimetros[oldKey] && !perimetros[mapOldToNew[oldKey]]){
+      perimetros[mapOldToNew[oldKey]] = perimetros[oldKey];
+      delete perimetros[oldKey];
+    }
+  }
+  return perimetros;
+}
+
+function ensureForcaShape(f){
+  if(!f) f = {};
+  if(!f.resistencia_abdominal) f.resistencia_abdominal = {repeticoes_60s:'', classificacao:''};
+  if(!f.branquio_peitoral)     f.branquio_peitoral     = {repeticoes_exaustao:'', classificacao:''};
+  if(!f.agachamento_por_minuto)f.agachamento_por_minuto= {repeticoes_1min:'', classificacao:''};
+  if(typeof f.sexo==='undefined') f.sexo='';
+  if(typeof f.idade==='undefined') f.idade='';
+  return f;
+}
+
+function ensureDadosCategorias(userKey){
+  const u = students[userKey]; if(!u.dadosCategorias) u.dadosCategorias = {};
+  for(const c of CATS){ if(!u.dadosCategorias[c.id]) u.dadosCategorias[c.id] = {}; }
+  if(!u.dadosCategorias.anamnese.__schemaApplied){
+    u.dadosCategorias.anamnese = Object.assign({
+      genero:'', idade:'', proximaAvaliacao:'', situacao:'',
+      questoesGerais:{ medico_recomendou:false, dor_no_peito:false, problema_osseo:false, perda_equilibrio:false, contraindicacao:false },
+      historico:{ nivel_atividade:'', pressao_arterial:'', historico_pessoal:'', historico_familiar:'', dores_lesoes:'', observacoes_alimentacao:'', refeicoes_por_dia:'', fuma:'', fuma_frequencia:'' },
+      objetivos: { emagrecer:false, condicionamento:false, competicao:false, hipertrofia:false, lazer:false, saude:false, definicao:false, terapeutico:false, outros:false },
+      riscos:{ fuma_ultimos_6m:false, pa_maior_140_90:false, colesterol_200:false, historico_familiar_cardiaco:false, glicose_alta:false, atividade_menos_120:false },
+      sintomas:{ desconforto_peito:false, falta_de_ar:false, tonturas_desmaios:false, uso_medicacao_coracao:false }
+    }, u.dadosCategorias.anamnese, {__schemaApplied:true});
+  }
+  if(!u.dadosCategorias.composicao.__schemaApplied){
+    const base = {
+      massa_kg:'', estatura_cm:'', imc:'',
+      perimetros: {
+        'Pescoco': {m1:'',m2:'',m3:''}, 'Torax': {m1:'',m2:'',m3:''},
+        'Braco Direito Relaxado': {m1:'',m2:'',m3:''}, 'Braco Direito Contraido': {m1:'',m2:'',m3:''},
+        'Braco Esquerdo Relaxado': {m1:'',m2:'',m3:''}, 'Braco Esquerdo Contraido': {m1:'',m2:'',m3:''},
+        'Antebraco Direito': {m1:'',m2:'',m3:''}, 'Antebraco Esquerdo': {m1:'',m2:'',m3:''},
+        'Cintura': {m1:'',m2:'',m3:''}, 'Abdomen': {m1:'',m2:'',m3:''}, 'Quadril': {m1:'',m2:'',m3:''},
+        'Coxa Alta Direita': {m1:'',m2:'',m3:''}, 'Coxa Alta Esquerda': {m1:'',m2:'',m3:''},
+        'Coxa Média Direita': {m1:'',m2:'',m3:''}, 'Coxa Média Esquerda': {m1:'',m2:'',m3:''},
+        'Coxa Baixa Direita': {m1:'',m2:'',m3:''}, 'Coxa Baixa Esquerda': {m1:'',m2:'',m3:''},
+        'Panturrilha Direita': {m1:'',m2:'',m3:''}, 'Panturrilha Esquerda': {m1:'',m2:'',m3:''}
+      }
+    };
+    u.dadosCategorias.composicao = Object.assign(base, u.dadosCategorias.composicao||{});
+    u.dadosCategorias.composicao.perimetros = migratePerimetrosKeys(u.dadosCategorias.composicao.perimetros||base.perimetros);
+    u.dadosCategorias.composicao.__schemaApplied = true;
+  }
+  u.dadosCategorias.forca = ensureForcaShape(u.dadosCategorias.forca||{});
+  u.dadosCategorias.forca.__schemaApplied = true;
+
+  if(!u.dadosCategorias.flexibilidade.__schemaApplied){
+    u.dadosCategorias.flexibilidade = Object.assign({
+      sit_and_reach_cm:'', ombro_dir_cm:'', ombro_esq_cm:'', quadril_dir_cm:'', quadril_esq_cm:'', observacoes:''
+    }, u.dadosCategorias.flexibilidade, {__schemaApplied:true});
+  }
+  if(!u.dadosCategorias.relatorios.__schemaApplied){
+    u.dadosCategorias.relatorios = Object.assign({ notas:'' }, u.dadosCategorias.relatorios, {__schemaApplied:true});
+  }
+}
+
+/* ====================== DADOS: ADMIN ====================== */
+function renderAdminDados(state){
+  if(!currentStudent){ el('adminTabContent').innerHTML='<p class="muted">Selecione um aluno.</p>'; return; }
+  ensureDadosCategorias(currentStudent);
+  const dcat = students[currentStudent].dadosCategorias;
+  const count = id => {
+    const v = dcat[id]; if(!v) return 0;
+    if(id==='composicao') return Object.values(v.perimetros||{}).filter(x=>x.m1||x.m2||x.m3).length + (v.massa_kg?1:0) + (v.estatura_cm?1:0);
+    if(id==='relatorios') return v.notas?1:0;
+    return Object.keys(v).filter(k=>!k.startsWith('__')).length;
+  };
+  el('adminTabContent').innerHTML = `
+    <h3>Dados do Aluno</h3>
+    <div class="tile-grid">
+      ${CATS.map(c=>`<div class="tile ${c.color}" onclick="openAdminCategory('${c.id}')"><div class="title">${c.title}</div><div class="desc">Editar e salvar</div><div class="count">${count(c.id)} itens</div></div>`).join('')}
+    </div>
+    <div id="adminCategoryPanel" style="margin-top:12px"></div>
+  `;
+}
+function openAdminCategory(catId, fromPop=false){
+  if(!fromPop){
+    pushRoute({view:'admin', tab:'dados', cat:catId, student: currentStudent||null});
+    return;
+  }
+  ensureDadosCategorias(currentStudent);
+  const d = students[currentStudent].dadosCategorias;
+  if(catId==='anamnese'){
+    const a = d.anamnese;
+    el('adminCategoryPanel').innerHTML = `
+      <div class="row"><h3>Anamnese</h3><button class="right ghost small" onclick="navigateTo('admin',{tab:'dados'})">Voltar</button></div>
+      <div class="section two-col">
+        <div>${input('anamnese.genero', a.genero, 'Sexo')}</div>
+        <div>${input('anamnese.idade', a.idade, 'Idade', 'number')}</div>
+        <div>${input('anamnese.proximaAvaliacao', a.proximaAvaliacao, 'Data próx. avaliação')}</div>
+        <div>${input('anamnese.situacao', a.situacao, 'Situação')}</div>
+      </div>
+      <div class="section"><h4>Questões Gerais (PAR-Q)</h4><div class="two-col">
+        ${checkbox('anamnese.questoesGerais.medico_recomendou', a.questoesGerais.medico_recomendou, 'Atividade física só com recomendação médica?')}
+        ${checkbox('anamnese.questoesGerais.dor_no_peito', a.questoesGerais.dor_no_peito, 'Sente dor no peito ao fazer atividade física?')}
+        ${checkbox('anamnese.questoesGerais.problema_osseo', a.questoesGerais.problema_osseo, 'Problema ósseo/articular que pode piorar?')}
+        ${checkbox('anamnese.questoesGerais.perda_equilibrio', a.questoesGerais.perda_equilibrio, 'Perde equilíbrio por tontura ou já desmaiou?')}
+        ${checkbox('anamnese.questoesGerais.contraindicacao', a.questoesGerais.contraindicacao, 'Alguma outra contra-indicação?')}
+      </div></div>
+      <div class="section"><h4>Sintomas</h4><div class="two-col">
+        ${checkbox('anamnese.sintomas.desconforto_peito', a.sintomas.desconforto_peito, 'Desconforto no peito ao esforço')}
+        ${checkbox('anamnese.sintomas.falta_de_ar', a.sintomas.falta_de_ar, 'Falta de ar súbita')}
+        ${checkbox('anamnese.sintomas.tonturas_desmaios', a.sintomas.tonturas_desmaios, 'Tonturas/Desmaios')}
+        ${checkbox('anamnese.sintomas.uso_medicacao_coracao', a.sintomas.uso_medicacao_coracao, 'Usa/Usou medicação para o coração')}
+      </div></div>
+      <div class="section"><h4>Fatores de risco</h4><div class="two-col">
+        ${checkbox('anamnese.riscos.fuma_ultimos_6m', a.riscos.fuma_ultimos_6m, 'Fuma/Parou há < 6 meses')}
+        ${checkbox('anamnese.riscos.pa_maior_140_90', a.riscos.pa_maior_140_90, 'PA ≥ 140/90 mmHg')}
+        ${checkbox('anamnese.riscos.colesterol_200', a.riscos.colesterol_200, 'Colesterol ≥ 200 mg/dL')}
+        ${checkbox('anamnese.riscos.historico_familiar_cardiaco', a.riscos.historico_familiar_cardiaco, 'Histórico familiar cardíaco')}
+        ${checkbox('anamnese.riscos.glicose_alta', a.riscos.glicose_alta, 'Glicose alta')}
+        ${checkbox('anamnese.riscos.atividade_menos_120', a.riscos.atividade_menos_120, '< 120 min/semana de atividade')}
+      </div></div>
+      <div class="section"><h4>Histórico e Hábitos</h4><div class="two-col">
+        ${input('anamnese.historico.nivel_atividade', a.historico.nivel_atividade, 'Nível de atividade física')}
+        ${input('anamnese.historico.pressao_arterial', a.historico.pressao_arterial, 'Pressão arterial (mmHg)')}
+        ${input('anamnese.historico.historico_pessoal', a.historico.historico_pessoal, 'Histórico médico pessoal')}
+        ${input('anamnese.historico.historico_familiar', a.historico.historico_familiar, 'Histórico médico familiar')}
+        ${input('anamnese.historico.dores_lesoes', a.historico.dores_lesoes, 'Dores e lesões')}
+        ${input('anamnese.historico.observacoes_alimentacao', a.historico.observacoes_alimentacao, 'Observações de alimentação')}
+        ${input('anamnese.historico.refeicoes_por_dia', a.historico.refeicoes_por_dia, 'Refeições por dia', 'number')}
+        ${input('anamnese.historico.fuma', a.historico.fuma, 'Fuma? (Sim/Não)')}
+        ${input('anamnese.historico.fuma_frequencia', a.historico.fuma_frequencia, 'Se fuma: vezes ao dia')}
+      </div></div>
+      <div class="section"><h4>Objetivos</h4><div class="two-col">
+        ${Object.keys(a.objetivos).map(k=>checkbox('anamnese.objetivos.'+k, a.objetivos[k], k)).join('')}
+      </div></div>
+      <div class="row"><span class="badge">Somente o administrador pode editar</span><button class="right" onclick="persistAdminChanges(); alert('Anamnese salva.');">Salvar</button></div>
+    `;
+    return;
+  }
+  if(catId==='composicao'){
+    const c = d.composicao;
+    const names = Object.keys(c.perimetros);
+    el('adminCategoryPanel').innerHTML = `
+      <div class="row"><h3>Composição corporal e perimetria</h3><button class="right ghost small" onclick="navigateTo('admin',{tab:'dados'})">Voltar</button></div>
+      <div class="section two-col">
+        ${input('composicao.massa_kg', c.massa_kg, 'Massa (kg)','number')}
+        ${input('composicao.estatura_cm', c.estatura_cm, 'Estatura (cm)','number')}
+        ${input('composicao.imc', c.imc, 'IMC (opcional)','number')}
+      </div>
+      <div class="section">
+        <h4>Perímetros (cm)</h4>
+        <div class="table"><table><thead><tr><th>Perímetro</th><th>1ª</th><th>2ª</th><th>3ª</th></tr></thead><tbody>
+          ${names.map(n=>{ const r=c.perimetros[n]||{m1:'',m2:'',m3:''}; return `<tr>
+            <td style="text-align:left">${n}</td>
+            <td><input type="number" step="0.1" data-name="composicao.perimetros.${n}.m1" value="${escapeHtml(r.m1||'')}"></td>
+            <td><input type="number" step="0.1" data-name="composicao.perimetros.${n}.m2" value="${escapeHtml(r.m2||'')}"></td>
+            <td><input type="number" step="0.1" data-name="composicao.perimetros.${n}.m3" value="${escapeHtml(r.m3||'')}"></td>
+          </tr>`; }).join('')}
+        </tbody></table></div>
+      </div>
+      <div class="row"><span class="badge">Somente o administrador pode editar</span><button class="right" onclick="persistAdminChanges(); alert('Composição salva.');">Salvar</button></div>
+    `;
+    return;
+  }
+  if(catId==='forca'){
+    const f = d.forca;
+    el('adminCategoryPanel').innerHTML = `
+      <div class="row"><h3>Força e resistência muscular</h3><button class="right ghost small" onclick="navigateTo('admin',{tab:'dados'})">Voltar</button></div>
+      <div class="section two-col">
+        ${input('forca.sexo', f.sexo, 'Sexo')}
+        ${input('forca.idade', f.idade, 'Idade','number')}
+      </div>
+      <div class="section"><h4>Resistência abdominal</h4><div class="two-col">
+        ${input('forca.resistencia_abdominal.repeticoes_60s', f.resistencia_abdominal.repeticoes_60s, 'Nº repetições em 60s','number')}
+        ${input('forca.resistencia_abdominal.classificacao', f.resistencia_abdominal.classificacao, 'Classificação')}
+      </div></div>
+      <div class="section"><h4>Resistência bráquio-peitoral</h4><div class="two-col">
+        ${input('forca.branquio_peitoral.repeticoes_exaustao', f.branquio_peitoral.repeticoes_exaustao, 'Nº repetições até a exaustão','number')}
+        ${input('forca.branquio_peitoral.classificacao', f.branquio_peitoral.classificacao, 'Classificação')}
+      </div></div>
+      <div class="section"><h4>Agachamento por minuto</h4><div class="two-col">
+        ${input('forca.agachamento_por_minuto.repeticoes_1min', f.agachamento_por_minuto.repeticoes_1min, 'Repetições em 1 minuto','number')}
+        ${input('forca.agachamento_por_minuto.classificacao', f.agachamento_por_minuto.classificacao, 'Classificação')}
+      </div></div>
+      <div class="row"><span class="badge">Somente o administrador pode editar</span><button class="right" onclick="persistAdminChanges(); alert('Força/Resistência salvo.');">Salvar</button></div>
+    `;
+    return;
+  }
+  if(catId==='flexibilidade'){
+    const fx = d.flexibilidade;
+    el('adminCategoryPanel').innerHTML = `
+      <div class="row"><h3>Flexibilidade</h3><button class="right ghost small" onclick="navigateTo('admin',{tab:'dados'})">Voltar</button></div>
+      <div class="section two-col">
+        ${input('flexibilidade.sit_and_reach_cm', fx.sit_and_reach_cm, 'Sentar-e-alcançar (cm)','number')}
+        ${input('flexibilidade.ombro_dir_cm', fx.ombro_dir_cm, 'Ombro direito (cm)','number')}
+        ${input('flexibilidade.ombro_esq_cm', fx.ombro_esq_cm, 'Ombro esquerdo (cm)','number')}
+        ${input('flexibilidade.quadril_dir_cm', fx.quadril_dir_cm, 'Quadril direito (cm)','number')}
+        ${input('flexibilidade.quadril_esq_cm', fx.quadril_esq_cm, 'Quadril esquerdo (cm)','number')}
+        ${input('flexibilidade.observacoes', fx.observacoes, 'Observações')}
+      </div>
+      <div class="row"><span class="badge">Somente o administrador pode editar</span><button class="right" onclick="persistAdminChanges(); alert('Flexibilidade salva.');">Salvar</button></div>
+    `;
+    return;
+  }
+  if(catId==='relatorios'){
+    const r = d.relatorios;
+    el('adminCategoryPanel').innerHTML = `
+      <div class="row"><h3>Relatórios e Avaliações</h3><button class="right ghost small" onclick="navigateTo('admin',{tab:'dados'})">Voltar</button></div>
+      <div class="section">${textarea('relatorios.notas', r.notas, 'Anotações...')}</div>
+      <div class="row"><span class="badge">Somente o administrador pode editar</span><button class="right" onclick="persistAdminChanges(); alert('Relatórios salvos.');">Salvar</button></div>
+    `;
+    return;
+  }
+}
+
+/* ====================== DADOS: ALUNO (somente leitura) ====================== */
+function renderStudentDados(state){
+  ensureDadosCategorias(currentUser);
+  const dcat = students[currentUser].dadosCategorias;
+  const count = id => {
+    const v = dcat[id]; if(!v) return 0;
+    if(id==='composicao') return Object.values(v.perimetros||{}).filter(x=>x.m1||x.m2||x.m3).length + (v.massa_kg?1:0) + (v.estatura_cm?1:0);
+    if(id==='relatorios') return v.notas?1:0;
+    return Object.keys(v).filter(k=>!k.startsWith('__')).length;
+  };
+  el('studentTabContent').innerHTML = `
+    <h3>Dados Corporais</h3>
+    <div class="tile-grid">
+      ${CATS.map(c=>`<div class="tile ${c.color}" onclick="openStudentCategory('${c.id}')"><div class="title">${c.title}</div><div class="desc">Visualização</div><div class="count">${count(c.id)} itens</div></div>`).join('')}
+    </div>
+    <div id="studentCategoryPanel" style="margin-top:12px"></div>
+  `;
+}
+function openStudentCategory(catId, fromPop=false){
+  if(!fromPop){
+    pushRoute({view:'student', tab:'dados', cat:catId});
+    return;
+  }
+  ensureDadosCategorias(currentUser);
+  const d = students[currentUser].dadosCategorias;
+  if(catId==='anamnese'){
+    const a = d.anamnese;
+    el('studentCategoryPanel').innerHTML = `
+      <div class="row"><h3>Anamnese</h3><button class="right ghost small" onclick="navigateTo('student',{tab:'dados'})">Voltar</button></div>
+      <div class="section two-col">
+        <div><b>Sexo:</b> ${escapeHtml(a.genero||'-')}</div>
+        <div><b>Idade:</b> ${escapeHtml(a.idade||'-')}</div>
+        <div><b>Próx. avaliação:</b> ${escapeHtml(a.proximaAvaliacao||'-')}</div>
+        <div><b>Situação:</b> ${escapeHtml(a.situacao||'-')}</div>
+      </div>
+      <div class="section"><h4>Questões Gerais (PAR-Q)</h4>
+        <ul>${Object.keys(a.questoesGerais||{}).map(k=>`<li>${labelize(k)}: <b>${a.questoesGerais[k]?'Sim':'Não'}</b></li>`).join('')}</ul>
+      </div>
+      <div class="section"><h4>Sintomas</h4>
+        <ul>${Object.keys(a.sintomas||{}).map(k=>`<li>${labelize(k)}: <b>${a.sintomas[k]?'Sim':'Não'}</b></li>`).join('')}</ul>
+      </div>
+      <div class="section"><h4>Fatores de risco</h4>
+        <ul>${Object.keys(a.riscos||{}).map(k=>`<li>${labelize(k)}: <b>${a.riscos[k]?'Sim':'Não'}</b></li>`).join('')}</ul>
+      </div>
+      <div class="section"><h4>Histórico e objetivos</h4>
+        <div class="two-col">
+          <div><b>Nível de atividade:</b> ${escapeHtml(a.historico.nivel_atividade||'-')}</div>
+          <div><b>Pressão arterial:</b> ${escapeHtml(a.historico.pressao_arterial||'-')}</div>
+          <div><b>Histórico pessoal:</b> ${escapeHtml(a.historico.historico_pessoal||'-')}</div>
+          <div><b>Histórico familiar:</b> ${escapeHtml(a.historico.historico_familiar||'-')}</div>
+          <div><b>Dores/Lesões:</b> ${escapeHtml(a.historico.dores_lesoes||'-')}</div>
+          <div><b>Observações alimentação:</b> ${escapeHtml(a.historico.observacoes_alimentacao||'-')}</div>
+          <div><b>Refeições/dia:</b> ${escapeHtml(a.historico.refeicoes_por_dia||'-')}</div>
+          <div><b>Fuma:</b> ${escapeHtml(a.historico.fuma||'-')} ${a.historico.fuma_frequencia?`(${escapeHtml(a.historico.fuma_frequencia)}x/dia)`:''}</div>
+        </div>
+        <div style="margin-top:8px"><b>Objetivos:</b> ${Object.keys(a.objetivos||{}).filter(k=>a.objetivos[k]).join(', ')||'-'}</div>
+      </div>
+    `;
+    return;
+  }
+  if(catId==='composicao'){
+    const c = d.composicao;
+    const names = Object.keys(c.perimetros);
+    el('studentCategoryPanel').innerHTML = `
+      <div class="row"><h3>Composição corporal e perimetria</h3><button class="right ghost small" onclick="navigateTo('student',{tab:'dados'})">Voltar</button></div>
+      <div class="section two-col">
+        <div><b>Massa:</b> ${escapeHtml(c.massa_kg||'-')} kg</div>
+        <div><b>Estatura:</b> ${escapeHtml(c.estatura_cm||'-')} cm</div>
+        <div><b>IMC:</b> ${escapeHtml(c.imc||'-')}</div>
+      </div>
+      <div class="section">
+        <h4>Perímetros (cm)</h4>
+        <div class="table"><table><thead><tr><th>Perímetro</th><th>1ª</th><th>2ª</th><th>3ª</th></tr></thead><tbody>
+          ${names.map(n=>{ const r=c.perimetros[n]||{m1:'',m2:'',m3:''}; return `<tr>
+            <td style="text-align:left">${n}</td>
+            <td>${escapeHtml(r.m1||'-')}</td>
+            <td>${escapeHtml(r.m2||'-')}</td>
+            <td>${escapeHtml(r.m3||'-')}</td>
+          </tr>`; }).join('')}
+        </tbody></table></div>
+      </div>
+    `;
+    return;
+  }
+  if(catId==='forca'){
+    const f = d.forca;
+    el('studentCategoryPanel').innerHTML = `
+      <div class="row"><h3>Força e resistência muscular</h3><button class="right ghost small" onclick="navigateTo('student',{tab:'dados'})">Voltar</button></div>
+      <div class="section two-col">
+        <div><b>Sexo:</b> ${escapeHtml(f.sexo||'-')}</div>
+        <div><b>Idade:</b> ${escapeHtml(f.idade||'-')}</div>
+      </div>
+      <div class="section two-col">
+        <div><b>Resistência abdominal (60s):</b> ${escapeHtml(f.resistencia_abdominal.repeticoes_60s||'-')} — ${escapeHtml(f.resistencia_abdominal.classificacao||'')}</div>
+        <div><b>Bráquio-peitoral (exaustão):</b> ${escapeHtml(f.branquio_peitoral.repeticoes_exaustao||'-')} — ${escapeHtml(f.branquio_peitoral.classificacao||'')}</div>
+        <div><b>Agachamento por minuto:</b> ${escapeHtml(f.agachamento_por_minuto.repeticoes_1min||'-')} — ${escapeHtml(f.agachamento_por_minuto.classificacao||'')}</div>
+      </div>
+    `;
+    return;
+  }
+  if(catId==='flexibilidade'){
+    const fx = d.flexibilidade;
+    el('studentCategoryPanel').innerHTML = `
+      <div class="row"><h3>Flexibilidade</h3><button class="right ghost small" onclick="navigateTo('student',{tab:'dados'})">Voltar</button></div>
+      <div class="section two-col">
+        <div><b>Sentar-e-alcançar:</b> ${escapeHtml(fx.sit_and_reach_cm||'-')} cm</div>
+        <div><b>Ombro dir.:</b> ${escapeHtml(fx.ombro_dir_cm||'-')} cm</div>
+        <div><b>Ombro esq.:</b> ${escapeHtml(fx.ombro_esq_cm||'-')} cm</div>
+        <div><b>Quadril dir.:</b> ${escapeHtml(fx.quadril_dir_cm||'-')} cm</div>
+        <div><b>Quadril esq.:</b> ${escapeHtml(fx.quadril_esq_cm||'-')} cm</div>
+        <div><b>Obs.:</b> ${escapeHtml(fx.observacoes||'-')}</div>
+      </div>
+    `;
+    return;
+  }
+  if(catId==='relatorios'){
+    const r = d.relatorios;
+    el('studentCategoryPanel').innerHTML = `
+      <div class="row"><h3>Relatórios e Avaliações</h3><button class="right ghost small" onclick="navigateTo('student',{tab:'dados'})">Voltar</button></div>
+      <div class="section"><div style="white-space:pre-wrap">${escapeHtml(r.notas||'-')}</div></div>
+    `;
+    return;
+  }
+}
+
+/* ====================== SAVE HELPERS ====================== */
+function input(name, value, placeholder='', type='text'){ return `<input type="${type}" data-name="${name}" value="${escapeHtml(value||'')}" placeholder="${placeholder}">`; }
+function textarea(name, value, placeholder=''){ return `<textarea rows="3" data-name="${name}" placeholder="${placeholder}">${escapeHtml(value||'')}</textarea>`; }
+function checkbox(name, checked, label){ return `<label class="inline"><input type="checkbox" data-name="${name}" ${checked?'checked':''}> <span>${label}</span></label>`; }
+
+function persistAdminChanges(){
+  document.querySelectorAll('[data-name]').forEach(elm=>{
+    const path = elm.getAttribute('data-name');
+    const val = (elm.type==='checkbox') ? elm.checked : elm.value;
+    setByPath(students[currentStudent].dadosCategorias, path, val);
+  });
+  saveStudents();
+}
+function setByPath(obj, path, val){
+  const parts = path.split('.');
+  let cur = obj;
+  for(let i=0;i<parts.length-1;i++){
+    const p = parts[i];
+    if(!cur[p]) cur[p] = {};
+    cur = cur[p];
+  }
+  cur[parts[parts.length-1]] = val;
+}
+
+/* ====================== BOOTSTRAP ====================== */
+(function boot(){
+  const state = readRoute();
+  if(!state.view){ replaceRoute({view:'login'}); return; }
+  renderRoute(state);
+})();
+</script>
+</body>
+</html>
